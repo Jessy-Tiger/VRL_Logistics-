@@ -1,0 +1,1529 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - VRL Logistics{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    }
+
+    .stat-icon {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        font-size: 2.5rem;
+        opacity: 0.1;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--color-text);
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--color-text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+    }
+
+    .stat-change {
+        font-size: 0.813rem;
+        font-weight: 500;
+    }
+
+    .stat-change.positive {
+        color: var(--color-success);
+    }
+
+    .stat-change.negative {
+        color: var(--color-error);
+    }
+
+    .table-container {
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: 0.75rem;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--color-border);
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .table-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--color-text);
+        margin: 0;
+    }
+
+    .table-controls {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.5rem;
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-size: 0.875rem;
+        width: 200px;
+    }
+
+    .filter-select {
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.5rem;
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-size: 0.875rem;
+        cursor: pointer;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .table thead {
+        background: var(--color-bg);
+        border-bottom: 2px solid var(--color-border);
+    }
+
+    .table th {
+        padding: 1rem 1.5rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--color-text);
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+    }
+
+    .table th:hover {
+        background: var(--color-bg-hover);
+    }
+
+    .table th .sort-icon {
+        margin-left: 0.5rem;
+        font-size: 0.75rem;
+        opacity: 0.5;
+    }
+
+    .table tbody tr {
+        border-bottom: 1px solid var(--color-border);
+        transition: background-color 0.2s;
+    }
+
+    .table tbody tr:hover {
+        background: var(--color-bg-hover);
+    }
+
+    .table td {
+        padding: 1rem 1.5rem;
+        color: var(--color-text);
+    }
+
+    .table .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-badge.pending {
+        background: var(--color-bg-pending);
+        color: var(--color-pending);
+    }
+
+    .status-badge.approved {
+        background: var(--color-bg-success);
+        color: var(--color-success);
+    }
+
+    .status-badge.assigned {
+        background: var(--color-bg-warning);
+        color: var(--color-warning);
+    }
+
+    .status-badge.in-transit {
+        background: var(--color-bg-warning);
+        color: var(--color-warning);
+    }
+
+    .status-badge.delivered {
+        background: var(--color-bg-success);
+        color: var(--color-success);
+    }
+
+    .status-badge.rejected {
+        background: var(--color-bg-error);
+        color: var(--color-error);
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .action-btn {
+        padding: 0.5rem 0.75rem;
+        border: none;
+        border-radius: 0.375rem;
+        background: var(--color-primary);
+        color: white;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-weight: 500;
+    }
+
+    .action-btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
+    .action-btn.danger {
+        background: var(--color-error);
+    }
+
+    .action-btn.success {
+        background: var(--color-success);
+    }
+
+    .action-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--color-text-secondary);
+    }
+
+    .no-results i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .tabs-nav {
+        display: flex;
+        border-bottom: 2px solid var(--color-border);
+        margin-bottom: 2rem;
+        gap: 1rem;
+        overflow-x: auto;
+    }
+
+    .tab-button {
+        padding: 1rem 1.5rem;
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--color-text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+
+    .tab-button:hover {
+        color: var(--color-text);
+    }
+
+    .tab-button.active {
+        color: var(--color-primary);
+        border-bottom-color: var(--color-primary);
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease-in;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+
+    .modal.active {
+        display: flex;
+    }
+
+    .modal-content {
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: 0.75rem;
+        max-width: 600px;
+        width: 100%;
+        max-height: 80vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .modal-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--color-text);
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        padding: 0;
+        width: 2rem;
+        height: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+
+    .modal-close:hover {
+        color: var(--color-text);
+        background: var(--color-bg);
+        border-radius: 0.375rem;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .modal-footer {
+        display: flex;
+        gap: 1rem;
+        padding: 1.5rem;
+        border-top: 1px solid var(--color-border);
+        justify-content: flex-end;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 500;
+        color: var(--color-text);
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.375rem;
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-size: 0.875rem;
+        transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+    }
+
+    .form-textarea {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.375rem;
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-size: 0.875rem;
+        min-height: 100px;
+        resize: vertical;
+        font-family: Inter, sans-serif;
+    }
+
+    .form-textarea:focus {
+        outline: none;
+        border-color: var(--color-primary);
+    }
+
+    .driver-card {
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .driver-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .driver-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .driver-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+    }
+
+    .driver-name {
+        font-weight: 600;
+        color: var(--color-text);
+        font-size: 1rem;
+    }
+
+    .driver-vehicle {
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+    }
+
+    .driver-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .driver-stat {
+        text-align: center;
+    }
+
+    .driver-stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--color-primary);
+    }
+
+    .driver-stat-label {
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+        text-transform: uppercase;
+    }
+
+    .uploads-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .upload-item {
+        background: var(--color-bg);
+        border: 2px dashed var(--color-border);
+        border-radius: 0.75rem;
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .upload-item:hover {
+        border-color: var(--color-primary);
+        background: var(--color-bg-hover);
+    }
+
+    .upload-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .upload-placeholder {
+        text-align: center;
+        color: var(--color-text-secondary);
+    }
+
+    .upload-placeholder i {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .upload-placeholder p {
+        font-size: 0.75rem;
+        margin: 0;
+    }
+
+    .analytics-chart {
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        min-height: 300px;
+        display: flex;
+        align-items: flex-end;
+        gap: 1rem;
+    }
+
+    .chart-bar {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .bar {
+        width: 100%;
+        background: linear-gradient(180deg, var(--color-primary), var(--color-accent));
+        border-radius: 0.375rem 0.375rem 0 0;
+        transition: all 0.3s;
+        min-height: 40px;
+    }
+
+    .bar:hover {
+        opacity: 0.8;
+        transform: translateY(-4px);
+    }
+
+    .bar-label {
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+        font-weight: 500;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+        color: var(--color-text-secondary);
+    }
+
+    .loading i {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .pagination {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .pagination-btn {
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        color: var(--color-text);
+        border-radius: 0.375rem;
+        cursor: pointer;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+    }
+
+    .pagination-btn:hover:not(:disabled) {
+        background: var(--color-primary);
+        color: white;
+        border-color: var(--color-primary);
+    }
+
+    .pagination-btn.active {
+        background: var(--color-primary);
+        color: white;
+        border-color: var(--color-primary);
+    }
+
+    .pagination-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    @media (max-width: 768px) {
+        .admin-stats {
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+        }
+
+        .table-controls {
+            width: 100%;
+        }
+
+        .search-box,
+        .filter-select {
+            width: 100%;
+        }
+
+        .table {
+            font-size: 0.75rem;
+        }
+
+        .table th,
+        .table td {
+            padding: 0.75rem;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .uploads-grid {
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        }
+
+        .driver-stats {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <!-- Header -->
+    <div style="padding: 2rem; border-bottom: 1px solid var(--color-border); background: var(--color-bg-secondary);">
+        <h1 style="margin: 0 0 0.5rem 0; color: var(--color-text);">
+            <i class="fas fa-chart-line" style="margin-right: 0.75rem;"></i> Admin Dashboard
+        </h1>
+        <p style="margin: 0; color: var(--color-text-secondary); font-size: 0.875rem;">
+            Manage pickups, drivers, and view analytics
+        </p>
+    </div>
+
+    <!-- Content -->
+    <div style="padding: 2rem;">
+        <!-- Stats Section -->
+        <div class="admin-stats">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-box"></i>
+                </div>
+                <div class="stat-label">Total Pickups</div>
+                <div class="stat-value" id="totalPickups">0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i> All time
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+                <div class="stat-label">Pending Approval</div>
+                <div class="stat-value" id="pendingApprovals">0</div>
+                <div class="stat-change" id="pendingChange">
+                    <i class="fas fa-info-circle"></i> Requires action
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-truck"></i>
+                </div>
+                <div class="stat-label">Active Drivers</div>
+                <div class="stat-value" id="activeDrivers">0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-check-circle"></i> On delivery
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-label">Avg. Rating</div>
+                <div class="stat-value" id="avgRating">0.0</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-star"></i> From drivers
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="tabs-nav">
+            <button class="tab-button active" onclick="switchTab(event, 'pickups-tab')">
+                <i class="fas fa-list"></i> Pickups Management
+            </button>
+            <button class="tab-button" onclick="switchTab(event, 'drivers-tab')">
+                <i class="fas fa-users"></i> Driver Management
+            </button>
+            <button class="tab-button" onclick="switchTab(event, 'uploads-tab')">
+                <i class="fas fa-image"></i> Uploads Gallery
+            </button>
+            <button class="tab-button" onclick="switchTab(event, 'analytics-tab')">
+                <i class="fas fa-chart-bar"></i> Analytics
+            </button>
+        </div>
+
+        <!-- Tab: Pickups Management -->
+        <div id="pickups-tab" class="tab-content active">
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">All Pickups</h2>
+                    <div class="table-controls">
+                        <input type="text" class="search-box" id="pickupSearch"
+                            placeholder="Search by ref# or customer..." onkeyup="filterPickups()">
+                        <select class="filter-select" id="statusFilter" onchange="filterPickups()">
+                            <option value="">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="assigned">Assigned</option>
+                            <option value="picked_up">Picked Up</option>
+                            <option value="in_transit">In Transit</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="pickupsTableContent">
+                    <div class="loading">
+                        <i class="fas fa-spinner"></i>
+                        <p>Loading pickups...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Driver Management -->
+        <div id="drivers-tab" class="tab-content">
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Driver Management</h2>
+                    <div class="table-controls">
+                        <input type="text" class="search-box" id="driverSearch" placeholder="Search drivers..."
+                            onkeyup="filterDrivers()">
+                        <select class="filter-select" id="driverStatusFilter" onchange="filterDrivers()">
+                            <option value="">All Status</option>
+                            <option value="available">Available</option>
+                            <option value="on_delivery">On Delivery</option>
+                            <option value="offline">Offline</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="driversContent">
+                    <div class="loading">
+                        <i class="fas fa-spinner"></i>
+                        <p>Loading drivers...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Uploads Gallery -->
+        <div id="uploads-tab" class="tab-content">
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Uploads Gallery</h2>
+                    <div class="table-controls">
+                        <select class="filter-select" id="uploadTypeFilter" onchange="filterUploads()">
+                            <option value="">All Types</option>
+                            <option value="package_photo">Package Photo</option>
+                            <option value="shipping_label">Shipping Label</option>
+                            <option value="delivery_proof">Delivery Proof</option>
+                            <option value="customer_id">Customer ID</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-body">
+                    <div class="uploads-grid" id="uploadsGallery">
+                        <div class="loading">
+                            <i class="fas fa-spinner"></i>
+                            <p>Loading uploads...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Analytics -->
+        <div id="analytics-tab" class="tab-content">
+            <div class="analytics-chart" id="analyticsChart">
+                <div class="loading">
+                    <i class="fas fa-spinner"></i>
+                    <p>Loading analytics...</p>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Pickup Status Breakdown</h2>
+                </div>
+                <div id="statusBreakdown"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pickup Detail Modal -->
+<div id="pickupDetailModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Pickup Details</h2>
+            <button class="modal-close" onclick="closePickupModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="pickupDetailContent">
+            <div class="loading">
+                <i class="fas fa-spinner"></i>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closePickupModal()">Close</button>
+            <button class="btn btn-primary" id="approvePickupBtn" onclick="approvePickup()"
+                style="display:none;">Approve</button>
+            <button class="btn btn-danger" id="rejectPickupBtn" onclick="openRejectForm()"
+                style="display:none;">Reject</button>
+            <button class="btn btn-success" id="assignDriverBtn" onclick="openAssignForm()" style="display:none;">Assign
+                Driver</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Reason Modal -->
+<div id="rejectModal" class="modal">
+    <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+            <h2 class="modal-title">Reject Pickup</h2>
+            <button class="modal-close" onclick="document.getElementById('rejectModal').classList.remove('active')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Reason for Rejection</label>
+                <textarea id="rejectReason" class="form-textarea" placeholder="Enter rejection reason..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary"
+                onclick="document.getElementById('rejectModal').classList.remove('active')">Cancel</button>
+            <button class="btn btn-danger" onclick="confirmReject()">Reject Pickup</button>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Driver Modal -->
+<div id="assignModal" class="modal">
+    <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+            <h2 class="modal-title">Assign Driver</h2>
+            <button class="modal-close" onclick="document.getElementById('assignModal').classList.remove('active')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Select Driver</label>
+                <select id="driverSelect" class="form-input">
+                    <option value="">Loading drivers...</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary"
+                onclick="document.getElementById('assignModal').classList.remove('active')">Cancel</button>
+            <button class="btn btn-success" onclick="confirmAssignDriver()">Assign</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const apiClient = new APIClient();
+    let allPickups = [];
+    let allDrivers = [];
+    let allUploads = [];
+    let currentPickupId = null;
+
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function () {
+        loadDashboardData();
+        // Refresh data every 30 seconds
+        setInterval(loadDashboardData, 30000);
+    });
+
+    function loadDashboardData() {
+        loadPickups();
+        loadDrivers();
+        loadUploads();
+        loadAnalytics();
+    }
+
+    function loadPickups() {
+        apiClient.getAllPickups()
+            .then(data => {
+                allPickups = data;
+                renderPickupsTable(data);
+                updateStats();
+            })
+            .catch(error => {
+                console.error('Error loading pickups:', error);
+                document.getElementById('pickupsTableContent').innerHTML = `
+                        <div class="no-results">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <p>Failed to load pickups. Please try again.</p>
+                        </div>
+                    `;
+            });
+    }
+
+    function renderPickupsTable(pickups) {
+        if (pickups.length === 0) {
+            document.getElementById('pickupsTableContent').innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-inbox"></i>
+                        <p>No pickups found</p>
+                    </div>
+                `;
+            return;
+        }
+
+        let html = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortPickups('reference_number')">
+                                Reference <i class="fas fa-arrows-alt-v sort-icon"></i>
+                            </th>
+                            <th>Customer</th>
+                            <th>Pickup Location</th>
+                            <th onclick="sortPickups('status')">
+                                Status <i class="fas fa-arrows-alt-v sort-icon"></i>
+                            </th>
+                            <th>Driver</th>
+                            <th onclick="sortPickups('created_at')">
+                                Created <i class="fas fa-arrows-alt-v sort-icon"></i>
+                            </th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+        pickups.forEach(pickup => {
+            const statusClass = pickup.status.replace('_', '-');
+            const driverName = pickup.driver ? pickup.driver.user.first_name || 'N/A' : 'Unassigned';
+            const createdDate = new Date(pickup.created_at).toLocaleDateString();
+
+            html += `
+                    <tr>
+                        <td><strong>${pickup.reference_number}</strong></td>
+                        <td>${pickup.customer?.user?.first_name || 'N/A'}</td>
+                        <td>${pickup.sender_city}</td>
+                        <td>
+                            <span class="status-badge ${statusClass}">
+                                ${pickup.status.replace(/_/g, ' ')}
+                            </span>
+                        </td>
+                        <td>${driverName}</td>
+                        <td>${createdDate}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn" onclick="openPickupDetail(${pickup.id})">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+        });
+
+        html += `
+                    </tbody>
+                </table>
+            `;
+
+        document.getElementById('pickupsTableContent').innerHTML = html;
+    }
+
+    function loadDrivers() {
+        apiClient.get('/api/logistics/drivers/')
+            .then(data => {
+                allDrivers = data;
+                renderDriversList(data);
+            })
+            .catch(error => {
+                console.error('Error loading drivers:', error);
+                document.getElementById('driversContent').innerHTML = `
+                        <div class="no-results">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <p>Failed to load drivers. Please try again.</p>
+                        </div>
+                    `;
+            });
+    }
+
+    function renderDriversList(drivers) {
+        if (drivers.length === 0) {
+            document.getElementById('driversContent').innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-users"></i>
+                        <p>No drivers found</p>
+                    </div>
+                `;
+            return;
+        }
+
+        let html = '';
+        drivers.forEach(driver => {
+            const statusClass = driver.current_status || 'offline';
+            const initials = (driver.user?.first_name?.charAt(0) || '') + (driver.user?.last_name?.charAt(0) || '');
+
+            html += `
+                    <div class="driver-card">
+                        <div class="driver-header">
+                            <div class="driver-info">
+                                <div class="driver-avatar">${initials || 'D'}</div>
+                                <div>
+                                    <div class="driver-name">${driver.user?.first_name || 'Driver'}</div>
+                                    <div class="driver-vehicle">${driver.vehicle_number} • ${driver.vehicle_type}</div>
+                                </div>
+                            </div>
+                            <span class="status-badge ${statusClass}">
+                                ${driver.current_status?.replace(/_/g, ' ') || 'Offline'}
+                            </span>
+                        </div>
+                        <div class="driver-stats">
+                            <div class="driver-stat">
+                                <div class="driver-stat-value">${driver.total_deliveries}</div>
+                                <div class="driver-stat-label">Deliveries</div>
+                            </div>
+                            <div class="driver-stat">
+                                <div class="driver-stat-value">${driver.rating.toFixed(1)}</div>
+                                <div class="driver-stat-label">Rating</div>
+                            </div>
+                            <div class="driver-stat">
+                                <div class="driver-stat-value">${driver.phone || 'N/A'}</div>
+                                <div class="driver-stat-label">Phone</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        document.getElementById('driversContent').innerHTML = html;
+    }
+
+    function loadUploads() {
+        apiClient.get('/api/logistics/uploads/')
+            .then(data => {
+                allUploads = data;
+                renderUploadsGallery(data);
+            })
+            .catch(error => {
+                console.error('Error loading uploads:', error);
+                document.getElementById('uploadsGallery').innerHTML = `
+                        <div class="no-results" style="grid-column: 1/-1;">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <p>Failed to load uploads. Please try again.</p>
+                        </div>
+                    `;
+            });
+    }
+
+    function renderUploadsGallery(uploads) {
+        if (uploads.length === 0) {
+            document.getElementById('uploadsGallery').innerHTML = `
+                    <div class="no-results" style="grid-column: 1/-1;">
+                        <i class="fas fa-image"></i>
+                        <p>No uploads found</p>
+                    </div>
+                `;
+            return;
+        }
+
+        let html = '';
+        uploads.forEach(upload => {
+            if (upload.file_path && (upload.file_type === 'package_photo' || upload.file_type === 'delivery_proof')) {
+                html += `
+                        <div class="upload-item" onclick="viewUpload('${upload.file_path}')">
+                            <img src="${upload.file_path}" alt="Upload" onerror="this.parentElement.innerHTML='<div class=\\'upload-placeholder\\'><i class=\\'fas fa-image\\'></i><p>Failed to load</p></div>'">
+                        </div>
+                    `;
+            } else {
+                html += `
+                        <div class="upload-item">
+                            <div class="upload-placeholder">
+                                <i class="fas fa-file"></i>
+                                <p>${upload.file_type}</p>
+                            </div>
+                        </div>
+                    `;
+            }
+        });
+
+        document.getElementById('uploadsGallery').innerHTML = html;
+    }
+
+    function loadAnalytics() {
+        // Calculate statistics from allPickups
+        if (allPickups.length === 0) return;
+
+        const statusCounts = {};
+        allPickups.forEach(pickup => {
+            statusCounts[pickup.status] = (statusCounts[pickup.status] || 0) + 1;
+        });
+
+        renderAnalyticsChart(statusCounts);
+        renderStatusBreakdown(statusCounts);
+    }
+
+    function renderAnalyticsChart(statusCounts) {
+        const statuses = ['pending', 'approved', 'assigned', 'picked_up', 'in_transit', 'delivered', 'rejected'];
+        const colors = ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#F97316', '#10B981', '#EF4444'];
+        const maxCount = Math.max(...Object.values(statusCounts), 1);
+
+        let html = '';
+        statuses.forEach((status, idx) => {
+            const count = statusCounts[status] || 0;
+            const height = (count / maxCount) * 200 || 20;
+
+            html += `
+                    <div class="chart-bar">
+                        <div class="bar" style="height: ${height}px; background: ${colors[idx]};"></div>
+                        <span class="bar-label">${count}</span>
+                        <span class="bar-label">${status.replace(/_/g, ' ')}</span>
+                    </div>
+                `;
+        });
+
+        document.getElementById('analyticsChart').innerHTML = html;
+    }
+
+    function renderStatusBreakdown(statusCounts) {
+        let html = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Count</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+        const total = allPickups.length;
+        Object.entries(statusCounts).forEach(([status, count]) => {
+            const percentage = ((count / total) * 100).toFixed(1);
+            const statusClass = status.replace('_', '-');
+
+            html += `
+                    <tr>
+                        <td>
+                            <span class="status-badge ${statusClass}">
+                                ${status.replace(/_/g, ' ')}
+                            </span>
+                        </td>
+                        <td><strong>${count}</strong></td>
+                        <td>${percentage}%</td>
+                    </tr>
+                `;
+        });
+
+        html += `
+                    </tbody>
+                </table>
+            `;
+
+        document.getElementById('statusBreakdown').innerHTML = html;
+    }
+
+    function updateStats() {
+        const pending = allPickups.filter(p => p.status === 'pending').length;
+        const activeDrivers = allDrivers.filter(d => d.current_status === 'on_delivery').length;
+        const avgRating = allDrivers.length > 0
+            ? (allDrivers.reduce((sum, d) => sum + d.rating, 0) / allDrivers.length).toFixed(1)
+            : 0;
+
+        document.getElementById('totalPickups').textContent = allPickups.length;
+        document.getElementById('pendingApprovals').textContent = pending;
+        document.getElementById('activeDrivers').textContent = activeDrivers;
+        document.getElementById('avgRating').textContent = avgRating;
+
+        if (pending > 0) {
+            document.getElementById('pendingChange').innerHTML = `
+                    <span style="color: var(--color-error);">
+                        <i class="fas fa-exclamation-circle"></i> ${pending} need approval
+                    </span>
+                `;
+        }
+    }
+
+    function switchTab(event, tabId) {
+        // Hide all tabs
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.remove('active');
+        });
+
+        // Deactivate all buttons
+        document.querySelectorAll('.tab-button').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Show selected tab
+        document.getElementById(tabId).classList.add('active');
+        event.target.closest('.tab-button').classList.add('active');
+    }
+
+    function filterPickups() {
+        const searchTerm = document.getElementById('pickupSearch').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+
+        const filtered = allPickups.filter(p => {
+            const matchesSearch = !searchTerm ||
+                p.reference_number.toLowerCase().includes(searchTerm) ||
+                (p.customer?.user?.first_name || '').toLowerCase().includes(searchTerm);
+
+            const matchesStatus = !statusFilter || p.status === statusFilter;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        renderPickupsTable(filtered);
+    }
+
+    function filterDrivers() {
+        const searchTerm = document.getElementById('driverSearch').value.toLowerCase();
+        const statusFilter = document.getElementById('driverStatusFilter').value;
+
+        const filtered = allDrivers.filter(d => {
+            const matchesSearch = !searchTerm ||
+                (d.user?.first_name || '').toLowerCase().includes(searchTerm) ||
+                (d.vehicle_number || '').toLowerCase().includes(searchTerm);
+
+            const matchesStatus = !statusFilter || d.current_status === statusFilter;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        renderDriversList(filtered);
+    }
+
+    function filterUploads() {
+        const typeFilter = document.getElementById('uploadTypeFilter').value;
+
+        const filtered = allUploads.filter(u => {
+            return !typeFilter || u.file_type === typeFilter;
+        });
+
+        renderUploadsGallery(filtered);
+    }
+
+    function sortPickups(field) {
+        allPickups.sort((a, b) => {
+            let aVal = a[field];
+            let bVal = b[field];
+
+            if (typeof aVal === 'string') {
+                return aVal.localeCompare(bVal);
+            }
+            return aVal - bVal;
+        });
+
+        renderPickupsTable(allPickups);
+    }
+
+    function openPickupDetail(pickupId) {
+        currentPickupId = pickupId;
+        const pickup = allPickups.find(p => p.id === pickupId);
+
+        if (!pickup) return;
+
+        let actionButtons = '';
+        if (pickup.status === 'pending') {
+            actionButtons = `
+                    <button class="btn btn-primary" id="approvePickupBtn" onclick="approvePickup()" style="display:inline-block;">Approve</button>
+                    <button class="btn btn-danger" id="rejectPickupBtn" onclick="openRejectForm()" style="display:inline-block;">Reject</button>
+                `;
+        } else if (pickup.status === 'approved' && !pickup.driver) {
+            actionButtons = `
+                    <button class="btn btn-success" id="assignDriverBtn" onclick="openAssignForm()" style="display:inline-block;">Assign Driver</button>
+                `;
+        }
+
+        // Update modal footer buttons
+        document.getElementById('approvePickupBtn').style.display = 'none';
+        document.getElementById('rejectPickupBtn').style.display = 'none';
+        document.getElementById('assignDriverBtn').style.display = 'none';
+
+        if (pickup.status === 'pending') {
+            document.getElementById('approvePickupBtn').style.display = 'inline-block';
+            document.getElementById('rejectPickupBtn').style.display = 'inline-block';
+        } else if (pickup.status === 'approved' && !pickup.driver) {
+            document.getElementById('assignDriverBtn').style.display = 'inline-block';
+        }
+
+        const html = `
+                <div style="margin-bottom: 1.5rem;">
+                    <h3 style="color: var(--color-text); margin-bottom: 1rem;">
+                        <i class="fas fa-box"></i> Pickup #${pickup.reference_number}
+                    </h3>
+
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+                        <div>
+                            <strong style="color: var(--color-text-secondary); font-size: 0.75rem;">Status</strong>
+                            <p style="margin: 0.25rem 0 0 0;">
+                                <span class="status-badge ${pickup.status.replace(/_/g, '-')}">
+                                    ${pickup.status.replace(/_/g, ' ')}
+                                </span>
+                            </p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--color-text-secondary); font-size: 0.75rem;">Created</strong>
+                            <p style="margin: 0.25rem 0 0 0; color: var(--color-text);">
+                                ${new Date(pickup.created_at).toLocaleDateString()}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--color-bg); padding: 1rem; border-radius: 0.375rem; margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--color-text); margin: 0 0 1rem 0; font-size: 0.875rem; text-transform: uppercase;">Sender Details</h4>
+                        <p style="margin: 0.5rem 0; color: var(--color-text);">
+                            <strong>${pickup.sender_name}</strong><br>
+                            <small style="color: var(--color-text-secondary);">${pickup.sender_phone}</small><br>
+                            <small style="color: var(--color-text-secondary);">${pickup.sender_address}, ${pickup.sender_city}</small>
+                        </p>
+                    </div>
+
+                    <div style="background: var(--color-bg); padding: 1rem; border-radius: 0.375rem; margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--color-text); margin: 0 0 1rem 0; font-size: 0.875rem; text-transform: uppercase;">Recipient Details</h4>
+                        <p style="margin: 0.5rem 0; color: var(--color-text);">
+                            <strong>${pickup.recipient_name}</strong><br>
+                            <small style="color: var(--color-text-secondary);">${pickup.recipient_phone}</small><br>
+                            <small style="color: var(--color-text-secondary);">${pickup.recipient_address}, ${pickup.recipient_city}</small>
+                        </p>
+                    </div>
+
+                    <div style="background: var(--color-bg); padding: 1rem; border-radius: 0.375rem; margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--color-text); margin: 0 0 1rem 0; font-size: 0.875rem; text-transform: uppercase;">Package Info</h4>
+                        <p style="margin: 0.25rem 0; color: var(--color-text);">
+                            <strong>Type:</strong> ${pickup.package_type}<br>
+                            <strong>Weight:</strong> ${pickup.package_weight} kg<br>
+                            <strong>Service Level:</strong> ${pickup.service_level.toUpperCase()}<br>
+                            <strong>Special Handling:</strong> ${pickup.special_handling || 'None'}
+                        </p>
+                    </div>
+
+                    ${pickup.driver ? `
+                        <div style="background: var(--color-bg); padding: 1rem; border-radius: 0.375rem;">
+                            <h4 style="color: var(--color-text); margin: 0 0 1rem 0; font-size: 0.875rem; text-transform: uppercase;">Assigned Driver</h4>
+                            <p style="margin: 0.25rem 0; color: var(--color-text);">
+                                <strong>${pickup.driver.user?.first_name || 'N/A'}</strong><br>
+                                <small style="color: var(--color-text-secondary);">${pickup.driver.vehicle_number}</small><br>
+                                <small style="color: var(--color-text-secondary);">Rating: ${pickup.driver.rating} ⭐</small>
+                            </p>
+                        </div>
+                    ` : ''}
+
+                    ${pickup.admin_notes ? `
+                        <div style="background: var(--color-bg); padding: 1rem; border-radius: 0.375rem; margin-top: 1rem; border-left: 3px solid var(--color-warning);">
+                            <h4 style="color: var(--color-text); margin: 0 0 0.5rem 0; font-size: 0.875rem; text-transform: uppercase;">Admin Notes</h4>
+                            <p style="margin: 0; color: var(--color-text);">${pickup.admin_notes}</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+        document.getElementById('pickupDetailContent').innerHTML = html;
+        document.getElementById('pickupDetailModal').classList.add('active');
+    }
+
+    function closePickupModal() {
+        document.getElementById('pickupDetailModal').classList.remove('active');
+        currentPickupId = null;
+    }
+
+    function approvePickup() {
+        if (!currentPickupId) return;
+
+        apiClient.patch(`/api/logistics/pickups/${currentPickupId}/approve/`, {})
+            .then(data => {
+                showToast('Pickup approved successfully!', 'success');
+                closePickupModal();
+                loadPickups();
+            })
+            .catch(error => {
+                showToast('Failed to approve pickup', 'error');
+                console.error('Error approving pickup:', error);
+            });
+    }
+
+    function openRejectForm() {
+        document.getElementById('rejectModal').classList.add('active');
+    }
+
+    function confirmReject() {
+        if (!currentPickupId) return;
+
+        const reason = document.getElementById('rejectReason').value;
+
+        if (!reason.trim()) {
+            showToast('Please enter a rejection reason', 'warning');
+            return;
+        }
+
+        apiClient.patch(`/api/logistics/pickups/${currentPickupId}/reject/`, { reason })
+            .then(data => {
+                showToast('Pickup rejected successfully!', 'success');
+                document.getElementById('rejectModal').classList.remove('active');
+                document.getElementById('rejectReason').value = '';
+                closePickupModal();
+                loadPickups();
+            })
+            .catch(error => {
+                showToast('Failed to reject pickup', 'error');
+                console.error('Error rejecting pickup:', error);
+            });
+    }
+
+    function openAssignForm() {
+        // Populate driver select
+        const driverSelect = document.getElementById('driverSelect');
+        driverSelect.innerHTML = '<option value="">Select a driver...</option>';
+
+        allDrivers.forEach(driver => {
+            if (driver.current_status === 'available') {
+                const option = document.createElement('option');
+                option.value = driver.id;
+                option.textContent = `${driver.user?.first_name || 'Driver'} - ${driver.vehicle_number}`;
+                driverSelect.appendChild(option);
+            }
+        });
+
+        document.getElementById('assignModal').classList.add('active');
+    }
+
+    function confirmAssignDriver() {
+        if (!currentPickupId) return;
+
+        const driverId = document.getElementById('driverSelect').value;
+
+        if (!driverId) {
+            showToast('Please select a driver', 'warning');
+            return;
+        }
+
+        apiClient.patch(`/api/logistics/pickups/${currentPickupId}/assign_driver/`, { driver_id: driverId })
+            .then(data => {
+                showToast('Driver assigned successfully!', 'success');
+                document.getElementById('assignModal').classList.remove('active');
+                closePickupModal();
+                loadPickups();
+            })
+            .catch(error => {
+                showToast('Failed to assign driver', 'error');
+                console.error('Error assigning driver:', error);
+            });
+    }
+
+    function viewUpload(filePath) {
+        // Open image in a new modal or expand it
+        window.open(filePath, '_blank');
+    }
+
+    function showToast(message, type = 'info') {
+        const toast = new Toast(message, type);
+        toast.show();
+    }
+</script>
+{% endblock %}

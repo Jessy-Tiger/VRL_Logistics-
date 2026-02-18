@@ -1,0 +1,13 @@
+{
+  "typeCheckingMode": "basic",
+  "reportMissingTypeStubs": false,
+  "reportMissingImports": false,
+  "exclude": [
+    "env",
+    "staticfiles",
+    "node_modules",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/tests/**"
+  ]
+}

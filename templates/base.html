@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VRL Logistics - Pickup System{% endblock %}</title>
+    
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="/" class="navbar-brand" title="Go to home">
+                    <i class="fas fa-truck"></i>
+                    <span>VRL Logistics</span>
+                </a>
+                
+                <div class="navbar-menu">
+                    {% if user.is_authenticated %}
+                        <a href="/" class="navbar-link" title="Home"><i class="fas fa-home"></i> Home</a>
+                        <span class="navbar-user">{{ user.get_full_name }}</span>
+                        <button id="theme-toggle" class="btn-theme" title="Toggle dark mode">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                        <button onclick="handleLogout()" class="btn btn-secondary btn-sm">Logout</button>
+                    {% else %}
+                        <a href="/" class="navbar-link" title="Home"><i class="fas fa-home"></i> Home</a>
+                        <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Login</a>
+                    {% endif %}
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Content -->
+        <div class="main-container">
+            {% if user.is_authenticated and user.role != 'admin' %}
+                 <!-- Sidebar placeholder if needed -->
+            {% endif %}
+            
+            <main class="content">
+                {% if messages %}
+                    <div class="alerts">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+        
+        <!-- Toast Container -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="{% static 'js/api_client.js' %}"></script>
+    <script src="{% static 'js/components/modal.js' %}"></script>
+    <script src="{% static 'js/components/toast.js' %}"></script>
+    <script src="{% static 'js/theme_switcher.js' %}"></script>
+    
+    <script>
+        // Logout handler for JWT-based authentication
+        async function handleLogout() {
+            try {
+                // Call the logout API endpoint
+                await api.post('/auth/logout/', {});
+                
+                // Clear tokens and redirect
+                api.logout();
+                const toast = new Toast('Logged out successfully', 'success');
+                toast.show();
+                
+                setTimeout(() => {
+                    window.location.href = '/login/';
+                }, 1000);
+            } catch (error) {
+                console.error('Logout error:', error);
+                // Even if logout fails, clear tokens
+                api.logout();
+                window.location.href = '/login/';
+            }
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

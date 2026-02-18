@@ -1,0 +1,8 @@
+Django
+djangorestframework
+djangorestframework-simplejwt
+django-cors-headers
+googlemaps
+Pillow
+python-decouple
+google-genai
